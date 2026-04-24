@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>JARVIS Control Center</title>
+<meta name="description" content="JARVIS Unified Control Center - Dashboard, Agents, CLI Tools"/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg-secondary: #111625;
+  --bg-tertiary: #1a1f35;
+  --text: #e0e6ed;
+  --text-muted: #94a3b8;
+  --primary: #00d4ff;
+  --primary-dark: #0099cc;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #ef4444;
+  --purple: #8b5cf6;
+  --pink: #ec4899;
+  --border: rgba(255,255,255,0.1);
+  --glow: 0 0 20px rgba(0,212,255,0.3);
+  --glow-success: 0 0 20px rgba(16,185,129,0.3);
+  --glow-danger: 0 0 20px rgba(239,68,68,0.3);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Scanlines */
+.scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,0.1) 0px,
+    transparent 1px,
+    transparent 2px,
+    rgba(0,0,0,0.1) 3px
+  );
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.3;
+}
+
+/* Animated background */
+.bg-animation {
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(0,212,255,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 50%, rgba(139,92,246,0.1) 0%, transparent 50%);
+  animation: bgPulse 10s ease-in-out infinite;
+}
+
+@keyframes bgPulse {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 25px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(10px);
+}
+
+.logo {
+  font-family: 'Orbitron', sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--primary), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: var(--glow);
+}
+
+.header-stats {
+  display: flex;
+  gap: 20px;
+}
+
+.stat-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+}
+
+.stat-badge i { color: var(--primary); }
+
+.header-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--bg-tertiary);
+  color: var(--text);
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-color: var(--primary);
+  color: #000;
+}
+
+.btn-success {
+  background: linear-gradient(135deg, var(--success), #059669);
+  border-color: var(--success);
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, var(--danger), #dc2626);
+  border-color: var(--danger);
+}
+
+.btn-icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+/* Main Layout */
+.main {
+  display: grid;
+  grid-template-columns: 280px 1fr 320px;
+  gap: 20px;
+  padding: 20px;
+  max-width: 1800px;
+  margin: 0 auto;
+}
+
+/* Panels */
+.panel {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.panel-title i { color: var(--primary); }
+
+.panel-content {
+  padding: 15px;
+}
+
+/* Agent List */
+.agent-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+
+.agent-item:hover {
+  border-color: var(--primary);
+  transform: translateX(4px);
+}
+
+.agent-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  background: rgba(0,212,255,0.1);
+}
+
+.agent-info { flex: 1; }
+
+.agent-name {
+  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 2px;
+}
+
+.agent-status {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.agent-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 6px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.status-online { background: var(--success); }
+.status-ready { background: var(--primary); }
+.status-busy { background: var(--warning); }
+.status-offline { background: var(--text-muted); }
+
+/* CLI Tools Grid */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.tool-card {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.tool-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent, rgba(0,212,255,0.05));
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tool-card:hover::before { opacity: 1; }
+
+.tool-card.running {
+  border-color: var(--success);
+  box-shadow: var(--glow-success);
+}
+
+.tool-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.tool-icon {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.tool-name {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tool-memory {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Metrics */
+.metric-row {
+  margin-bottom: 15px;
+}
+
+.metric-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.metric-bar {
+  height: 8px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.metric-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.metric-fill.cpu { background: linear-gradient(90deg, var(--primary), var(--purple)); }
+.metric-fill.memory { background: linear-gradient(90deg, var(--success), var(--primary)); }
+.metric-fill.disk { background: linear-gradient(90deg, var(--warning), var(--danger)); }
+
+/* Notifications */
+.notifications {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 400px;
+}
+
+.notification {
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  animation: slideIn 0.3s ease;
+  backdrop-filter: blur(10px);
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.notification.info { border-left: 3px solid var(--primary); }
+.notification.success { border-left: 3px solid var(--success); }
+.notification.warning { border-left: 3px solid var(--warning); }
+.notification.error { border-left: 3px solid var(--danger); }
+
+/* Voice Panel */
+.voice-panel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 350px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+}
+
+.voice-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 15px;
+  background: var(--bg-tertiary);
+}
+
+.voice-content {
+  padding: 15px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.voice-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.voice-message {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  max-width: 85%;
+}
+
+.voice-message.user {
+  background: var(--primary-dark);
+  align-self: flex-end;
+}
+
+.voice-message.ai {
+  background: var(--bg-tertiary);
+  align-self: flex-start;
+}
+
+.voice-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.voice-input {
+  flex: 1;
+  padding: 8px 12px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.voice-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 15px;
+}
+
+.tab {
+  padding: 8px 16px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.tab:hover { border-color: var(--primary); }
+.tab.active {
+  background: var(--primary);
+  color: #000;
+  border-color: var(--primary);
+}
+
+/* Drag & Drop */
+.draggable {
+  cursor: grab;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.draggable:active {
+  cursor: grabbing;
+}
+
+.draggable.dragging {
+  opacity: 0.5;
+  transform: scale(1.02);
+  box-shadow: 0 10px 40px rgba(0,212,255,0.3);
+  border-color: var(--primary);
+}
+
+.drag-over {
+  border: 2px dashed var(--primary);
+  background: rgba(0,212,255,0.05);
+}
+
+.drag-handle {
+  cursor: grab;
+  padding: 4px 8px;
+  color: var(--text-muted);
+  transition: color 0.2s;
+}
+
+.drag-handle:hover {
+  color: var(--primary);
+}
+
+/* Section visibility */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--primary-dark); }
+
+/* Loading spinner */
+.spinner {
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>
+</head>
+<body>
+<div class="scanlines"></div>
+<div class="bg-animation"></div>
+
+<!-- Notifications -->
+<div class="notifications" id="notifications"></div>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <i class="fas fa-brain"></i> JARVIS
+  </div>
+  
+  <div class="header-stats">
+    <div class="stat-badge">
+      <i class="fas fa-robot"></i>
+      <span><span id="agent-count">0</span> Agents</span>
+    </div>
+    <div class="stat-badge">
+      <i class="fas fa-tools"></i>
+      <span><span id="cli-running">0</span> CLI Tools</span>
+    </div>
+    <div class="stat-badge">
+      <i class="fas fa-clock"></i>
+      <span id="uptime">00:00:00</span>
+    </div>
+  </div>
+  
+  <div class="header-actions">
+    <button class="btn btn-icon" title="Dashboard" onclick="switchTab('dashboard')">
+      <i class="fas fa-chart-line"></i>
+    </button>
+    <button class="btn btn-icon" title="Agents" onclick="switchTab('agents')">
+      <i class="fas fa-robot"></i>
+    </button>
+    <button class="btn btn-icon" title="CLI Tools" onclick="switchTab('cli')">
+      <i class="fas fa-tools"></i>
+    </button>
+    <button class="btn btn-icon" title="Widgets" onclick="switchTab('widgets')">
+      <i class="fas fa-th-large"></i>
+    </button>
+    <button class="btn btn-icon" title="Voice" onclick="toggleVoicePanel()">
+      <i class="fas fa-microphone"></i>
+    </button>
+    <button class="btn btn-icon" title="Settings" onclick="switchTab('settings')">
+      <i class="fas fa-cog"></i>
+    </button>
+  </div>
+</header>
+
+<!-- Main Content -->
+<main class="main">
+  <!-- Left Sidebar: Agent List -->
+  <aside class="panel draggable" draggable="true" data-panel="left">
+    <div class="panel-header">
+      <div class="panel-title">
+        <i class="fas fa-grip-vertical drag-handle" title="Drag to move"></i>
+        <i class="fas fa-robot"></i>
+        AI Agents
+      </div>
+      <button class="btn btn-icon" style="width:28px;height:28px;" onclick="refreshAgents()">
+        <i class="fas fa-sync-alt"></i>
+      </button>
+    </div>
+    <div class="panel-content" id="agent-list">
+      <!-- Agents loaded dynamically -->
+    </div>
+  </aside>
+  
+  <!-- Center: Main Content -->
+  <section class="panel draggable" style="grid-column: 2;" draggable="true" data-panel="center">
+    <div class="panel-header">
+      <div class="panel-title">
+        <i class="fas fa-grip-vertical drag-handle" title="Drag to move"></i>
+        <i class="fas fa-chart-line"></i>
+        <span id="section-title">Dashboard</span>
+      </div>
+    </div>
+    <div class="panel-content">
+      <!-- Dashboard Section -->
+      <div class="section active" id="section-dashboard">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:20px;">
+          <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">CPU Usage</div>
+            <div style="font-size:24px;font-weight:700;" id="cpu-value">--%</div>
+            <div class="metric-bar" style="margin-top:8px;">
+              <div class="metric-fill cpu" id="cpu-bar" style="width:0%"></div>
+            </div>
+          </div>
+          <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Memory</div>
+            <div style="font-size:24px;font-weight:700;" id="memory-value">--%</div>
+            <div class="metric-bar" style="margin-top:8px;">
+              <div class="metric-fill memory" id="memory-bar" style="width:0%"></div>
+            </div>
+          </div>
+          <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">Disk</div>
+            <div style="font-size:24px;font-weight:700;" id="disk-value">--%</div>
+            <div class="metric-bar" style="margin-top:8px;">
+              <div class="metric-fill disk" id="disk-bar" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+        
+        <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;">System Logs</div>
+          <div id="system-logs" style="font-family:'Courier New',monospace;font-size:11px;line-height:1.6;max-height:200px;overflow-y:auto;">
+            <!-- Logs loaded dynamically -->
+          </div>
+        </div>
+      </div>
+      
+      <!-- Agents Section -->
+      <div class="section" id="section-agents">
+        <div class="tabs">
+          <div class="tab active" onclick="executeAgentTask('research')">Research</div>
+          <div class="tab" onclick="executeAgentTask('code')">Code</div>
+          <div class="tab" onclick="executeAgentTask('analyze')">Analyze</div>
+        </div>
+        <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;">
+          <textarea id="agent-task-input" placeholder="Enter task for agents..." style="width:100%;min-height:100px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:10px;font-size:13px;resize:vertical;"></textarea>
+          <button class="btn btn-primary" onclick="executeAgentTask()" style="margin-top:10px;">
+            <i class="fas fa-play"></i> Execute Task
+          </button>
+          <div id="agent-result" style="margin-top:15px;padding:15px;background:var(--bg);border-radius:6px;font-size:13px;display:none;"></div>
+        </div>
+      </div>
+      
+      <!-- CLI Tools Section -->
+      <div class="section" id="section-cli">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+          <div style="font-size:12px;color:var(--text-muted);">
+            <span id="cli-tools-count">0</span> tools available
+          </div>
+          <button class="btn btn-danger" onclick="stopAllCliTools()">
+            <i class="fas fa-stop"></i> Stop All
+          </button>
+        </div>
+        <div class="tools-grid" id="cli-tools-grid">
+          <!-- Tools loaded dynamically -->
+        </div>
+      </div>
+      
+      <!-- Settings Section -->
+      <div class="section" id="section-settings">
+        <div style="background:var(--bg-tertiary);padding:15px;border-radius:8px;margin-bottom:15px;">
+          <div style="font-size:12px;font-weight:600;margin-bottom:10px;">JARVIS Configuration</div>
+          <div id="config-display" style="font-size:12px;line-height:1.8;"></div>
+        </div>
+        <button class="btn btn-primary" onclick="refreshConfig()">
+          <i class="fas fa-sync-alt"></i> Refresh Config
+        </button>
+      </div>
+      
+      <!-- Widgets Section -->
+      <div class="section" id="section-widgets">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;">
+          <!-- Weather Widget -->
+          <div style="background:linear-gradient(135deg, rgba(0,212,255,0.1), rgba(0,153,204,0.1));padding:20px;border-radius:12px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:15px;">
+              <i class="fas fa-cloud-sun" style="color:var(--primary);font-size:20px;"></i>
+              <span style="font-weight:600;">Weather</span>
+            </div>
+            <div id="weather-content" style="font-size:13px;">
+              <div style="font-size:32px;font-weight:700;" id="weather-temp">--°C</div>
+              <div style="color:var(--text-muted);" id="weather-condition">Loading...</div>
+              <div style="display:flex;gap:15px;margin-top:10px;font-size:11px;">
+                <span><i class="fas fa-tint"></i> <span id="weather-humidity">--%</span></span>
+                <span><i class="fas fa-wind"></i> <span id="weather-wind">-- km/h</span></span>
+              </div>
+              <div style="margin-top:15px;padding-top:15px;border-top:1px solid var(--border);" id="weather-forecast"></div>
+            </div>
+          </div>
+          
+          <!-- News Widget -->
+          <div style="background:linear-gradient(135deg, rgba(139,92,246,0.1), rgba(107,33,168,0.1));padding:20px;border-radius:12px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:15px;">
+              <i class="fas fa-newspaper" style="color:var(--purple);font-size:20px;"></i>
+              <span style="font-weight:600;">Tech News</span>
+            </div>
+            <div id="news-content" style="max-height:200px;overflow-y:auto;">
+              <!-- News items -->
+            </div>
+          </div>
+          
+          <!-- Calendar Widget -->
+          <div style="background:linear-gradient(135deg, rgba(236,72,153,0.1), rgba(190,24,93,0.1));padding:20px;border-radius:12px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:15px;">
+              <i class="fas fa-calendar-alt" style="color:var(--pink);font-size:20px;"></i>
+              <span style="font-weight:600;">Calendar</span>
+            </div>
+            <div id="calendar-content" style="font-size:13px;">
+              <!-- Calendar events -->
+            </div>
+          </div>
+          
+          <!-- GitHub Widget -->
+          <div style="background:linear-gradient(135deg, rgba(16,185,129,0.1), rgba(5,150,105,0.1));padding:20px;border-radius:12px;border:1px solid var(--border);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:15px;">
+              <i class="fab fa-github" style="color:var(--success);font-size:20px;"></i>
+              <span style="font-weight:600;">GitHub Activity</span>
+            </div>
+            <div id="github-content" style="font-size:13px;">
+              <!-- GitHub stats -->
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="refreshWidgets()" style="margin-top:15px;">
+          <i class="fas fa-sync-alt"></i> Refresh Widgets
+        </button>
+      </div>
+    </div>
+  </section>
+  
+  <!-- Right Sidebar: CLI Tools & Metrics -->
+  <aside class="panel draggable" draggable="true" data-panel="right">
+    <div class="panel-header">
+      <div class="panel-title">
+        <i class="fas fa-grip-vertical drag-handle" title="Drag to move"></i>
+        <i class="fas fa-tools"></i>
+        CLI Tools
+      </div>
+    </div>
+    <div class="panel-content">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px;">
+        <div style="text-align:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;">
+          <div style="font-size:18px;" id="cli-total">0</div>
+          <div style="font-size:10px;color:var(--text-muted);">Total</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;">
+          <div style="font-size:18px;color:var(--success);" id="cli-active">0</div>
+          <div style="font-size:10px;color:var(--text-muted);">Active</div>
+        </div>
+        <div style="text-align:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;">
+          <div style="font-size:18px;color:var(--primary);" id="cli-memory">0</div>
+          <div style="font-size:10px;color:var(--text-muted);">GB RAM</div>
+        </div>
+      </div>
+      
+      <div style="max-height:300px;overflow-y:auto;" id="cli-running-list">
+        <!-- Running tools -->
+      </div>
+    </div>
+    
+    <div class="panel-header" style="border-top:1px solid var(--border);">
+      <div class="panel-title">
+        <i class="fas fa-chart-bar"></i>
+        Live Metrics
+      </div>
+    </div>
+    <div class="panel-content">
+      <div class="metric-row">
+        <div class="metric-label">
+          <span>CPU</span>
+          <span id="metric-cpu">--%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill cpu" id="metric-cpu-bar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-label">
+          <span>Memory</span>
+          <span id="metric-memory">--%</span>
+        </div>
+        <div class="metric-bar">
+          <div class="metric-fill memory" id="metric-memory-bar" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-label">
+          <span>Network</span>
+          <span id="metric-network">-- MB/s</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<!-- Voice Panel -->
+<div class="voice-panel" id="voice-panel" style="display:none;">
+  <div class="voice-header">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <i class="fas fa-microphone" style="color:var(--primary);"></i>
+      <span style="font-weight:600;">Voice Control</span>
+    </div>
+    <button class="btn btn-icon" style="width:28px;height:28px;" onclick="toggleVoicePanel()">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="voice-content">
+    <div class="voice-messages" id="voice-messages">
+      <!-- Messages -->
+    </div>
+    <div class="voice-input-row">
+      <input type="text" class="voice-input" id="voice-input" placeholder="Type or speak..." onkeydown="if(event.key==='Enter')sendVoice()"/>
+      <button class="btn btn-primary" onclick="sendVoice()">
+        <i class="fas fa-paper-plane"></i>
+      </button>
+      <button class="btn btn-icon" id="voice-mic-btn" onclick="toggleVoiceMic()">
+        <i class="fas fa-microphone"></i>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIGURATION
+// ═══════════════════════════════════════════════
+const JARVIS_URL = 'http://localhost:9000';
+let sseConnected = false;
+let voicePanelVisible = false;
+let voiceRecognition = null;
+let isListening = false;
+
+// ═══════════════════════════════════════════════
+// SSE CONNECTION
+// ═══════════════════════════════════════════════
+function connectSSE() {
+  const evtSource = new EventSource(`${JARVIS_URL}/stream`);
+  
+  evtSource.onopen = () => {
+    sseConnected = true;
+    showNotification('success', 'Connected to JARVIS');
+  };
+  
+  evtSource.onmessage = (event) => {
+    try {
+      const data = JSON.parse(event.data);
+      updateDashboard(data);
+    } catch(e) {
+      console.warn('SSE parse error:', e);
+    }
+  };
+  
+  evtSource.onerror = () => {
+    sseConnected = false;
+    evtSource.close();
+    setTimeout(connectSSE, 5000);
+  };
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD UPDATES
+// ═══════════════════════════════════════════════
+function updateDashboard(data) {
+  // Metrics
+  if(data.metrics) {
+    const m = data.metrics;
+    document.getElementById('cpu-value').textContent = Math.round(m.cpu) + '%';
+    document.getElementById('cpu-bar').style.width = m.cpu + '%';
+    document.getElementById('memory-value').textContent = Math.round(m.memory_percent) + '%';
+    document.getElementById('memory-bar').style.width = m.memory_percent + '%';
+    document.getElementById('disk-value').textContent = Math.round(m.disk_percent) + '%';
+    document.getElementById('disk-bar').style.width = m.disk_percent + '%';
+    
+    document.getElementById('metric-cpu').textContent = Math.round(m.cpu) + '%';
+    document.getElementById('metric-cpu-bar').style.width = m.cpu + '%';
+    document.getElementById('metric-memory').textContent = Math.round(m.memory_percent) + '%';
+    document.getElementById('metric-memory-bar').style.width = m.memory_percent + '%';
+  }
+  
+  // Agents
+  if(data.agents) {
+    document.getElementById('agent-count').textContent = data.agents.length;
+    renderAgents(data.agents);
+  }
+  
+  // CLI Tools
+  if(data.cli_tools) {
+    document.getElementById('cli-running').textContent = data.cli_tools.running_count;
+    document.getElementById('cli-total').textContent = data.cli_tools.tools.length;
+    document.getElementById('cli-active').textContent = data.cli_tools.running_count;
+    document.getElementById('cli-memory').textContent = (data.cli_tools.total_memory_mb / 1024).toFixed(1);
+    renderCliTools(data.cli_tools);
+  }
+  
+  // Logs
+  if(data.logs) {
+    const logsEl = document.getElementById('system-logs');
+    logsEl.innerHTML = data.logs.map(l => 
+      `<div style="color:${l.t==='error'?'var(--danger)':l.t==='success'?'var(--success)':'var(--text)'}">> ${l.m}</div>`
+    ).join('');
+    logsEl.scrollTop = logsEl.scrollHeight;
+  }
+  
+  // Uptime
+  if(data.uptime) {
+    const h = Math.floor(data.uptime / 3600);
+    const m = Math.floor((data.uptime % 3600) / 60);
+    const s = Math.floor(data.uptime % 60);
+    document.getElementById('uptime').textContent = 
+      `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+}
+
+// ═══════════════════════════════════════════════
+// AGENT RENDERING
+// ═══════════════════════════════════════════════
+function renderAgents(agents) {
+  const container = document.getElementById('agent-list');
+  container.innerHTML = agents.map(a => `
+    <div class="agent-item">
+      <div class="agent-icon">${a.emoji || '🤖'}</div>
+      <div class="agent-info">
+        <div class="agent-name">${a.name}</div>
+        <div class="agent-status">
+          <span class="agent-status-dot status-${a.status === 'ready' ? 'online' : 'ready'}"></span>
+          ${a.type || 'agent'}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// CLI TOOLS RENDERING
+// ═══════════════════════════════════════════════
+function renderCliTools(cliData) {
+  const grid = document.getElementById('cli-tools-grid');
+  const runningList = document.getElementById('cli-running-list');
+  
+  // All tools grid
+  grid.innerHTML = cliData.tools.map(t => {
+    const isRunning = cliData.running[t.name];
+    return `
+      <div class="tool-card ${isRunning ? 'running' : ''}" onclick="toggleCliTool('${t.name}')">
+        <div class="tool-icon">${t.icon}</div>
+        <div class="tool-name">${t.display}</div>
+        <div class="tool-memory">${isRunning ? 'Running' : 'Stopped'}</div>
+      </div>
+    `;
+  }).join('');
+  
+  // Running tools list
+  const running = Object.entries(cliData.running);
+  runningList.innerHTML = running.length === 0 
+    ? '<div style="text-align:center;color:var(--text-muted);padding:20px;">No tools running</div>'
+    : running.map(([name, info]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;margin-bottom:8px;border-left:3px solid var(--success);">
+          <div>
+            <div style="font-weight:600;font-size:13px;">${name}</div>
+            <div style="font-size:11px;color:var(--text-muted);">PID: ${info.pid}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px;">${info.memory_mb.toFixed(0)} MB</div>
+            <button class="btn btn-danger" style="padding:4px 8px;font-size:10px;margin-top:4px;" onclick="stopCliTool('${name}')">Stop</button>
+          </div>
+        </div>
+      `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// CLI TOOL ACTIONS
+// ═══════════════════════════════════════════════
+async function toggleCliTool(toolName) {
+  const running = await fetch(`${JARVIS_URL}/api/cli/status`).then(r => r.json());
+  const isRunning = toolName in running.running;
+  
+  if(isRunning) {
+    stopCliTool(toolName);
+  } else {
+    startCliTool(toolName);
+  }
+}
+
+async function startCliTool(toolName) {
+  const result = await fetch(`${JARVIS_URL}/api/cli/start`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({tool: toolName, profile: 'balanced'})
+  }).then(r => r.json());
+  
+  if(result.error) {
+    showNotification('error', result.error);
+  } else {
+    showNotification('success', `Started ${toolName}`);
+  }
+}
+
+async function stopCliTool(toolName) {
+  const result = await fetch(`${JARVIS_URL}/api/cli/stop`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({tool: toolName})
+  }).then(r => r.json());
+  
+  if(result.error) {
+    showNotification('error', result.error);
+  } else {
+    showNotification('success', `Stopped ${toolName}`);
+  }
+}
+
+async function stopAllCliTools() {
+  if(!confirm('Stop all CLI tools?')) return;
+  const result = await fetch(`${JARVIS_URL}/api/cli/stop-all`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'}
+  }).then(r => r.json());
+  showNotification('success', `Stopped ${result.stopped?.length || 0} tools`);
+}
+
+// ═══════════════════════════════════════════════
+// AGENT TASKS
+// ═══════════════════════════════════════════════
+async function executeAgentTask(type) {
+  const input = document.getElementById('agent-task-input');
+  const resultDiv = document.getElementById('agent-result');
+  const task = input.value.trim();
+  
+  if(!task) {
+    showNotification('warning', 'Please enter a task');
+    return;
+  }
+  
+  resultDiv.style.display = 'block';
+  resultDiv.innerHTML = '<div class="spinner"></div> Executing task...';
+  
+  let endpoint = '/api/agent/execute';
+  let body = {task, agent_id: 'jarvis_main'};
+  
+  if(type === 'research') {
+    endpoint = '/api/agent/research';
+    body = {topic: task};
+  }
+  
+  try {
+    const result = await fetch(`${JARVIS_URL}${endpoint}`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(body)
+    }).then(r => r.json());
+    
+    resultDiv.innerHTML = `<pre style="white-space:pre-wrap;font-size:12px;line-height:1.6;">${JSON.stringify(result, null, 2)}</pre>`;
+    showNotification('success', 'Task completed');
+  } catch(e) {
+    resultDiv.innerHTML = `<div style="color:var(--danger);">Error: ${e.message}</div>`;
+    showNotification('error', 'Task failed');
+  }
+  
+  input.value = '';
+}
+
+// ═══════════════════════════════════════════════
+// VOICE CONTROL
+// ═══════════════════════════════════════════════
+function toggleVoicePanel() {
+  voicePanelVisible = !voicePanelVisible;
+  document.getElementById('voice-panel').style.display = voicePanelVisible ? 'block' : 'none';
+}
+
+function addVoiceMessage(role, text) {
+  const container = document.getElementById('voice-messages');
+  const div = document.createElement('div');
+  div.className = `voice-message ${role}`;
+  div.textContent = text;
+  container.appendChild(div);
+  container.scrollTop = container.scrollHeight;
+}
+
+async function sendVoice() {
+  const input = document.getElementById('voice-input');
+  const text = input.value.trim();
+  if(!text) return;
+  
+  addVoiceMessage('user', text);
+  input.value = '';
+  
+  try {
+    const result = await fetch(`${JARVIS_URL}/api/voice`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({text, session_id: 'default'})
+    }).then(r => r.json());
+    
+    if(result.response) {
+      addVoiceMessage('ai', result.response);
+      speakText(result.response);
+    } else if(result.error) {
+      addVoiceMessage('ai', `Error: ${result.error}`);
+    }
+  } catch(e) {
+    addVoiceMessage('ai', `Connection error: ${e.message}`);
+  }
+}
+
+function speakText(text) {
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voices = window.speechSynthesis.getVoices();
+  const preferred = voices.find(v => v.name.includes('Google') || v.name.includes('Microsoft'));
+  if(preferred) utterance.voice = preferred;
+  window.speechSynthesis.speak(utterance);
+}
+
+function toggleVoiceMic() {
+  if(!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+    showNotification('warning', 'Speech recognition not supported');
+    return;
+  }
+  
+  if(!voiceRecognition) {
+    voiceRecognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    voiceRecognition.continuous = false;
+    voiceRecognition.interimResults = true;
+    voiceRecognition.lang = 'en-AU';
+    
+    voiceRecognition.onresult = (event) => {
+      let transcript = '';
+      for(let i = event.resultIndex; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
+      }
+      document.getElementById('voice-input').value = transcript;
+      if(event.results[event.results.length-1].isFinal) {
+        sendVoice();
+      }
+    };
+  }
+  
+  if(isListening) {
+    voiceRecognition.stop();
+    isListening = false;
+    document.getElementById('voice-mic-btn').classList.remove('active');
+  } else {
+    voiceRecognition.start();
+    isListening = true;
+    document.getElementById('voice-mic-btn').classList.add('active');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// TABS & NAVIGATION
+// ═══════════════════════════════════════════════
+function switchTab(tabName) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.getElementById(`section-${tabName}`).classList.add('active');
+  document.getElementById('section-title').textContent = tabName.charAt(0).toUpperCase() + tabName.slice(1);
+  
+  // Load widgets if switching to widgets tab
+  if(tabName === 'widgets') {
+    refreshWidgets();
+  }
+}
+
+// ═══════════════════════════════════════════════
+// NOTIFICATIONS
+// ═══════════════════════════════════════════════
+function showNotification(type, message) {
+  const container = document.getElementById('notifications');
+  const div = document.createElement('div');
+  div.className = `notification ${type}`;
+  div.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':type==='error'?'exclamation-circle':type==='warning'?'exclamation-triangle':'info-circle'}"></i> ${message}`;
+  container.appendChild(div);
+  setTimeout(() => div.remove(), 4000);
+}
+
+// ═══════════════════════════════════════════════
+// DRAG AND DROP PANELS
+// ═══════════════════════════════════════════════
+
+let draggedPanel = null;
+let panelOrder = ['left', 'center', 'right'];
+
+function initDragAndDrop() {
+  const panels = document.querySelectorAll('.panel.draggable');
+  
+  panels.forEach(panel => {
+    panel.addEventListener('dragstart', handleDragStart);
+    panel.addEventListener('dragend', handleDragEnd);
+    panel.addEventListener('dragover', handleDragOver);
+    panel.addEventListener('dragenter', handleDragEnter);
+    panel.addEventListener('dragleave', handleDragLeave);
+    panel.addEventListener('drop', handleDrop);
+  });
+  
+  // Load saved order
+  const saved = localStorage.getItem('jarvis_panel_order');
+  if(saved) {
+    panelOrder = JSON.parse(saved);
+    applyPanelOrder();
+  }
+}
+
+function handleDragStart(e) {
+  draggedPanel = this;
+  this.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', this.dataset.panel);
+}
+
+function handleDragEnd(e) {
+  this.classList.remove('dragging');
+  document.querySelectorAll('.panel.draggable').forEach(p => {
+    p.classList.remove('drag-over');
+  });
+  draggedPanel = null;
+}
+
+function handleDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+}
+
+function handleDragEnter(e) {
+  e.preventDefault();
+  if(this !== draggedPanel) {
+    this.classList.add('drag-over');
+  }
+}
+
+function handleDragLeave(e) {
+  this.classList.remove('drag-over');
+}
+
+function handleDrop(e) {
+  e.preventDefault();
+  this.classList.remove('drag-over');
+  
+  if(draggedPanel && this !== draggedPanel) {
+    const fromPanel = draggedPanel.dataset.panel;
+    const toPanel = this.dataset.panel;
+    
+    // Swap in order
+    const fromIdx = panelOrder.indexOf(fromPanel);
+    const toIdx = panelOrder.indexOf(toPanel);
+    
+    if(fromIdx !== -1 && toIdx !== -1) {
+      panelOrder[fromIdx] = toPanel;
+      panelOrder[toIdx] = fromPanel;
+      
+      // Save and apply
+      localStorage.setItem('jarvis_panel_order', JSON.stringify(panelOrder));
+      applyPanelOrder();
+      
+      showNotification('success', `Panel order saved`);
+    }
+  }
+}
+
+function applyPanelOrder() {
+  const main = document.querySelector('.main');
+  if(!main) return;
+  
+  panelOrder.forEach(panelId => {
+    const panel = document.querySelector(`.panel.draggable[data-panel="${panelId}"]`);
+    if(panel) {
+      main.appendChild(panel);
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════
+// WIDGETS
+// ═══════════════════════════════════════════════
+
+async function refreshWidgets() {
+  try {
+    const widgets = await fetch(`${JARVIS_URL}/api/widgets`).then(r => r.json());
+    
+    // Weather
+    if(widgets.weather) {
+      document.getElementById('weather-temp').textContent = `${widgets.weather.temperature}°C`;
+      document.getElementById('weather-condition').textContent = widgets.weather.condition;
+      document.getElementById('weather-humidity').textContent = `${widgets.weather.humidity}%`;
+      document.getElementById('weather-wind').textContent = `${widgets.weather.wind_speed} km/h`;
+      
+      const forecast = widgets.weather.forecast || [];
+      document.getElementById('weather-forecast').innerHTML = forecast.map(f => 
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:11px;">
+          <span>${f.day}</span>
+          <span>${f.condition}</span>
+          <span style="color:var(--text-muted);">${f.high}°/${f.low}°</span>
+        </div>`
+      ).join('');
+    }
+    
+    // News
+    if(widgets.news) {
+      document.getElementById('news-content').innerHTML = widgets.news.map(n =>
+        `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;">
+          <div style="font-weight:500;margin-bottom:4px;">${n.title}</div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
+            <span>${n.source}</span>
+            <span>${n.time}</span>
+          </div>
+        </div>`
+      ).join('');
+    }
+    
+    // Calendar
+    if(widgets.calendar) {
+      document.getElementById('calendar-content').innerHTML = widgets.calendar.map(e =>
+        `<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px;">
+          <div style="background:var(--primary);color:#000;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;">${e.time}</div>
+          <div style="flex:1;">
+            <div style="font-weight:500;">${e.title}</div>
+            <div style="font-size:10px;color:var(--text-muted);">${e.calendar}</div>
+          </div>
+        </div>`
+      ).join('');
+    }
+    
+    // GitHub
+    if(widgets.github) {
+      document.getElementById('github-content').innerHTML = `
+        <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:15px;">
+          <div style="text-align:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;">
+            <div style="font-size:18px;font-weight:700;color:var(--success);">${widgets.github.total_repos || 0}</div>
+            <div style="font-size:10px;color:var(--text-muted);">Repositories</div>
+          </div>
+          <div style="text-align:center;padding:10px;background:var(--bg-tertiary);border-radius:6px;">
+            <div style="font-size:18px;font-weight:700;color:var(--primary);">${widgets.github.recent_commits || 0}</div>
+            <div style="font-size:10px;color:var(--text-muted);">Recent Commits</div>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);">
+          <div style="margin-bottom:6px;"><i class="fas fa-code-branch"></i> ${widgets.github.recent_prs || 0} Pull Requests</div>
+          <div style="margin-bottom:6px;"><i class="fas fa-exclamation-circle"></i> ${widgets.github.recent_issues || 0} Issues</div>
+          <div><i class="fas fa-fire"></i> ${widgets.github.contribution_streak || 0} Day Streak</div>
+        </div>
+        ${widgets.github.top_languages ? `
+          <div style="margin-top:15px;padding-top:15px;border-top:1px solid var(--border);">
+            <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;">TOP LANGUAGES</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              ${widgets.github.top_languages.map(l => `<span style="padding:3px 8px;background:var(--bg-tertiary);border-radius:4px;font-size:10px;">${l}</span>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `;
+    }
+    
+    showNotification('success', 'Widgets refreshed');
+  } catch(e) {
+    showNotification('error', 'Failed to load widgets');
+    console.warn('Widget error:', e);
+  }
+}
+
+// ═══════════════════════════════════════════════
+async function init() {
+  // Check connection
+  try {
+    const health = await fetch(`${JARVIS_URL}/health`).then(r => r.json());
+    console.log('JARVIS connected:', health);
+  } catch(e) {
+    showNotification('error', 'JARVIS server not running');
+  }
+  
+  // Load initial data
+  await refreshConfig();
+  
+  // Connect SSE
+  connectSSE();
+  
+  // Initialize drag and drop
+  initDragAndDrop();
+  
+  // Load voices
+  if(window.speechSynthesis) {
+    window.speechSynthesis.getVoices();
+  }
+  
+  console.log('JARVIS Control Center initialized');
+}
+
+async function refreshConfig() {
+  try {
+    const config = await fetch(`${JARVIS_URL}/api/config`).then(r => r.json());
+    document.getElementById('config-display').innerHTML = `
+      <div>Port: ${config.port}</div>
+      <div>Debug: ${config.debug}</div>
+      <div>OpenRouter: ${config.openrouter_configured ? '✅ Configured' : '❌ Not configured'}</div>
+      <div>GitHub: ${config.github_configured ? '✅ Configured' : '❌ Not configured'}</div>
+    `;
+  } catch(e) {
+    console.warn('Failed to load config:', e);
+  }
+}
+
+async function refreshAgents() {
+  try {
+    const agents = await fetch(`${JARVIS_URL}/api/agents`).then(r => r.json());
+    renderAgents(agents.agents);
+    showNotification('success', 'Agents refreshed');
+  } catch(e) {
+    showNotification('error', 'Failed to refresh agents');
+  }
+}
+
+// Start
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

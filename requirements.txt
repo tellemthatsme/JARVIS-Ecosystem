@@ -1,0 +1,6 @@
+pipecat-ai
+pipecat-ai-silero
+pipecat-ai-openai
+python-dotenv
+loguru
+pyaudio

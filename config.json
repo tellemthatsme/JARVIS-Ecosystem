@@ -1,0 +1,60 @@
+{
+  "voice": {
+    "stt_engine": "whisper",
+    "tts_engine": "edge-tts",
+    "wake_word": "jarvis",
+    "language": "en",
+    "voice_profile": "default",
+    "push_to_talk": false,
+    "sample_rate": 16000,
+    "vad_threshold": 0.01
+  },
+  "agents": {
+    "agent_zero": {
+      "role": "autonomous_researcher",
+      "enabled": true,
+      "base_url": "http://localhost:8001",
+      "model": "llama3.2"
+    },
+    "hermes": {
+      "role": "system_operator",
+      "enabled": true,
+      "base_url": "http://localhost:8002",
+      "model": "hermes-3"
+    },
+    "paperclip": {
+      "role": "orchestrator",
+      "enabled": true,
+      "base_url": "http://localhost:8003",
+      "model": "claude-3.5"
+    }
+  },
+  "llm": {
+    "provider": "openrouter",
+    "model": "meta-llama/llama-3.2-90b-vision",
+    "api_key_env": "OPENROUTER_API_KEY",
+    "max_tokens": 8192,
+    "temperature": 0.7
+  },
+  "rag": {
+    "enabled": true,
+    "engine": "chromadb",
+    "collection": "jarvis_memory",
+    "embedding_model": "all-MiniLM-L6-v2"
+  },
+  "persona": {
+    "default_mode": "jarvis",
+    "companion_enabled": true,
+    "emotional_intelligence": true,
+    "memory_depth": 100
+  },
+  "browser": {
+    "headless": true,
+    "anti_detect": true,
+    "screenshot_dir": "C:\\Users\\karma\\jarvis\\screenshots"
+  },
+  "desktop": {
+    "screenshot_dir": "C:\\Users\\karma\\jarvis\\screenshots",
+    "command_timeout": 30
+  }
+}
